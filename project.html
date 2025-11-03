@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tagless Store</title>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"
+    />
+    <style>
+      body {
+        margin: 0;
+        font-family: Arial, sans-serif;
+        background: url("images/logo.png") no-repeat center center fixed;
+        background-size: cover;
+      }
+      header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 10px 20px;
+        background: (rgba(236, 232, 232, 0.8), 0.8);
+        color: white;
+        position: sticky;
+        top: 0;
+        z-index: 10;
+      }
+      header .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      header img {
+        height: 40px;
+      }
+      nav a {
+        color: white;
+        text-decoration: none;
+        margin: 0 10px;
+        font-weight: bold;
+        cursor: pointer;
+      }
+      nav a:hover {
+        text-decoration: underline;
+      }
+      .cart-btn {
+        background: none;
+        border: none;
+        color: white;
+        font-size: 20px;
+        cursor: pointer;
+        position: relative;
+      }
+      .cart-count {
+        position: absolute;
+        top: -5px;
+        right: -10px;
+        background: red;
+        color: white;
+        border-radius: 50%;
+        padding: 2px 5px;
+        font-size: 12px;
+      }
+      .auth-btn {
+        background: linear-gradient(45deg, #ff6f61, #ff9068);
+        border: none;
+        color: white;
+        font-size: 14px;
+        padding: 6px 14px;
+        margin-left: 10px;
+        border-radius: 25px;
+        cursor: pointer;
+        transition: 0.3s;
+      }
+      .auth-btn:hover {
+        background: linear-gradient(45deg, #ff9068, #ff6f61);
+        transform: scale(1.05);
+      }
+      section {
+        padding: 40px 20px;
+        display: none;
+        animation: fade 0.4s ease;
+      }
+      section.active {
+        display: block;
+      }
+      @keyframes fade {
+        from {
+          opacity: 0;
+          transform: translateY(10px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+      .hero {
+        position: relative;
+        text-align: center;
+        color: white;
+        height: 50vh;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        padding: 0 20px;
+      }
+      .hero::after {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: (rgba(241, 240, 240, 0.897) 7);
+        z-index: 1;
+        pointer-events: none;
+      }
+      .hero h1 {
+        font-size: 2.5rem;
+        margin-bottom: 10px;
+        z-index: 2;
+      }
+      .hero p {
+        font-size: 1.2rem;
+        margin-bottom: 20px;
+        z-index: 2;
+      }
+      .btn {
+        background: #007bff;
+        color: white;
+        padding: 12px 25px;
+        border: none;
+        border-radius: 30px;
+        cursor: pointer;
+        z-index: 2;
+        font-size: 1rem;
+        transition: 0.3s;
+      }
+      .btn:hover {
+        background: #0056b3;
+        transform: scale(1.05);
+      }
+      .designed-by {
+        z-index: 2;
+        font-size: 1.1rem;
+        font-weight: bold;
+        margin-top: 10px;
+        color: #90f7f7;
+        text-shadow: 0 0 8px rgba(0, 0, 0, 0.8);
+        animation: glow 1.5s infinite alternate;
+      }
+      @keyframes glow {
+        from {
+          text-shadow: 0 0 5px #e5fbfc, 0 0 10px #d0dfe2;
+        }
+        to {
+          text-shadow: 0 0 15px #def1f1, 0 0 25px #c4d7e0;
+        }
+      }
+      .search-bar {
+        margin-bottom: 20px;
+        text-align: center;
+      }
+      .search-bar input {
+        padding: 8px;
+        width: 250px;
+        border: 1px solid #ccc;
+        border-radius: 5px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 20px;
+      }
+      .card {
+        background: white;
+        border-radius: 10px;
+        overflow: hidden;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        transition: transform 0.3s, box-shadow 0.3s;
+        cursor: pointer;
+        display: flex;
+        flex-direction: column;
+      }
+      .card img {
+        width: 100%;
+        height: 250px;
+        object-fit: cover;
+        transition: transform 0.3s;
+      }
+      .card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+      }
+      .card:hover img {
+        transform: scale(1.05);
+      }
+      .card h3 {
+        margin: 10px 0;
+        font-size: 1.1rem;
+        text-align: center;
+      }
+      .card select,
+      .card button,
+      .card input {
+        margin: 5px auto;
+        display: block;
+      }
+      .card .stock {
+        text-align: center;
+        color: green;
+        font-size: 0.9rem;
+        margin-bottom: 5px;
+      }
+      .price {
+        color: green;
+        font-weight: bold;
+      }
+      footer {
+        text-align: center;
+        padding: 20px;
+        background: #111;
+        color: white;
+      }
+      footer img {
+        margin-top: 10px;
+        width: 120px;
+      }
+       #about h2 {
+       text-align: center;
+       margin-bottom: 20px;
+       font-size: 2rem;
+       color: rgb(255, 230, 0);
+}
+
+      .backdrop {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0, 0, 0, 0.5);
+        display: none;
+        z-index: 50;
+      }
+      .cart-drawer {
+        position: fixed;
+        top: 0;
+        right: -400px;
+        width: 320px;
+        height: 100%;
+        background: #ffffff;
+        box-shadow: -2px 0 8px rgba(0, 0, 0, 0.2);
+        transition: 0.3s;
+        padding: 20px;
+        overflow-y: auto;
+        z-index: 60;
+      }
+      .cart-drawer.open {
+        right: 0;
+      }
+      .cart-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 18px;
+        margin-bottom: 10px;
+      }
+      .cart-items li {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin: 10px 0;
+        border-bottom: 1px solid #ddd;
+        padding-bottom: 5px;
+        flex-direction: column;
+      }
+      .cart-items li button {
+        margin-top: 5px;
+        background: red;
+        color: white;
+        border: none;
+        border-radius: 5px;
+        padding: 6px 8px;
+        cursor: pointer;
+      }
+      #closeCart {
+        background: none;
+        border: 0;
+        font-size: 24px;
+        cursor: pointer;
+      }
+      #about p {
+        color: #f37106;
+        font-weight: 500;
+      }
+      #reviews p {
+        color: #eef107;
+        font-style: italic;
+        font-weight: 500;
+      }
+      #reviews h2 {
+  color: yellow;
+  font-size: 2rem;
+  margin-bottom: 20px;
+  text-shadow: 0 0 10px rgba(255, 255, 255, 0.6);
+}
+     .modal {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0, 0, 0, 0.6);
+        justify-content: center;
+        align-items: center;
+        z-index: 100;
+      }
+      .modal-content {
+        background: linear-gradient(135deg, #6dd5ed, #2193b0);
+        padding: 30px;
+        border-radius: 15px;
+        width: 300px;
+        box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3);
+        text-align: center;
+        color: white;
+      }
+      .modal-content h2 {
+        margin-bottom: 20px;
+      }
+      .modal-content input {
+        width: 100%;
+        padding: 10px;
+        margin: 10px 0;
+        border: none;
+        border-radius: 8px;
+        outline: none;
+        font-size: 14px;
+      }
+      .modal-content input:focus {
+        box-shadow: 0 0 8px #fff;
+      }
+      #contact h2 {
+  text-align: center;
+  margin-bottom: 20px;
+  font-size: 2rem;
+  color: rgb(255, 251, 0);
+}
+     .modal-content button {
+        background: #ff6f61;
+        border: none;
+        padding: 10px;
+        border-radius: 25px;
+        color: white;
+        width: 100%;
+        cursor: pointer;
+        transition: 0.3s;
+        font-weight: bold;
+      }
+      .modal-content button:hover {
+        background: #ff9068;
+        transform: scale(1.05);
+      }
+      .modal-content p {
+        margin-top: 15px;
+        font-size: 14px;
+      }
+      .modal-content span {
+        color: yellow;
+        cursor: pointer;
+        font-weight: bold;
+      }
+      .close-modal {
+        background: none;
+        border: none;
+        font-size: 20px;
+        color: white;
+        float: right;
+        cursor: pointer;
+      }
+      #contact form {
+        max-width: 400px;
+        margin: 20px auto;
+        background: rgba(192, 169, 94, 0.966);
+        padding: 20px;
+        border-radius: 15px;
+        backdrop-filter: blur(6px);
+        box-shadow: 0 8px 25px rgba(252, 252, 252, 0.932);
+      }
+      #contact .form-group {
+        position: relative;
+        margin-bottom: 20px;
+      }
+      #contact input,
+      #contact textarea {
+        width: 100%;
+        padding: 12px;
+        border: none;
+        border-radius: 8px;
+        outline: none;
+        font-size: 14px;
+      }
+      #contact input:focus,
+      #contact textarea:focus {
+        box-shadow: 0 0 8px #007bff;
+      }
+      #contact button {
+        background: linear-gradient(45deg, #007bff, #00c6ff);
+        border: none;
+        padding: 12px;
+        border-radius: 30px;
+        color: white;
+        width: 100%;
+        font-size: 16px;
+        font-weight: bold;
+        cursor: pointer;
+        transition: 0.3s;
+      }
+      #contact button:hover {
+        transform: scale(1.05);
+        background: linear-gradient(45deg, #00c6ff, #007bff);
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <img src="images/logo.png" alt="Tagless Logo" /><span
+          >Tagless Store</span
+        >
+      </div>
+      <nav>
+        <a data-page="home">Home</a>
+        <a data-page="products">Products</a>
+        <a data-page="about">About</a>
+        <a data-page="reviews">Reviews</a>
+        <a data-page="contact">Contact</a>
+      </nav>
+      <div>
+        <button class="auth-btn" id="loginBtn">Login</button>
+        <button class="auth-btn" id="registerBtn">Register</button>
+        <button class="auth-btn" id="logoutBtn" style="display: none">
+          Logout
+        </button>
+        <button class="auth-btn" id="ProfileBtn" style="display: none">
+          Profile
+        </button>
+        <button class="cart-btn" id="openCart" aria-label="Open cart">
+          <i class="fa-solid fa-cart-shopping"></i>
+          <span id="cartCount" class="cart-count">0</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Sections -->
+    <section id="home" class="active">
+      <div class="hero">
+        <h1>Welcome to Tagless Store</h1>
+        <p>Made for all-day comfort and modern style</p>
+        <button class="btn" id="shopNowBtn">Shop Now</button>
+      </div>
+    </section>
+
+    <section id="products">
+      <div class="search-bar">
+        <input type="text" id="searchInput" placeholder="Search products..." />
+      </div>
+      <div class="grid" id="productGrid"></div>
+    </section>
+
+    <section id="about">
+      <h2>About Us</h2>
+      <p>
+        Tagless Store is your one-stop shop for trendy and comfortable clothing.
+        We believe in quality, affordability, and style that fits every
+        personality. All our products are designed with premium fabrics to give
+        you the best comfort and long-lasting wear.
+      </p>
+      <div style="text-align: center; margin-top: 20px">
+        <img
+          src="t shirt/about us.jpg"
+          alt="All Colours Available"
+          style="
+            max-width: 100%;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+          "
+        />
+      </div>
+    </section>
+
+    <section id="reviews">
+      <h2>Customer Reviews</h2>
+      <p>Our customers love us! Check out their feedback below:</p>
+      <p>“Super comfortable t-shirts, I wear them every day!” — Umesh</p>
+      <p>
+        “Great quality at such an affordable price. Highly recommend!” — Saish
+      </p>
+      <p>“I love the fit and style. Definitely buying more.” — Amit</p>
+      <p>
+        “Perfect for colleg e wear, casual and stylish at the same time.” — Rohan
+      </p>
+      <p>
+        “The delivery was super fast and packaging was premium. Loved it!” —
+        Neha
+      </p>
+      <p>“Fabric is breathable and perfect for workouts.” — Kunal</p>
+      <p>“Tagless Store is now my favorite online shop!” — Priya</p>
+    </section>
+
+    <section id="contact">
+      <h2>Contact Us</h2>
+      <form id="contactForm">
+        <div class="form-group">
+          <input type="text" id="contactName" required placeholder=" " />
+          <label for="contactName">Name</label>
+        </div>
+        <div class="form-group">
+          <input type="email" id="contactEmail" required placeholder=" " />
+          <label for="contactEmail">Email</label>
+        </div>
+        <div class="form-group">
+          <textarea
+            id="contactMessage"
+            required
+            placeholder=" "
+            rows="4"
+          ></textarea>
+          <label for="contactMessage">Message</label>
+        </div>
+        <button type="submit">Send Message</button>
+      </form>
+    </section>
+
+    <!-- Cart Drawer -->
+    <div class="cart-drawer" id="cartDrawer">
+      <div class="cart-header">
+        <strong>Cart</strong>
+        <button id="closeCart">&times;</button>
+      </div>
+      <ul class="cart-items" id="cartItems"></ul>
+      <div style="margin-top: 10px; font-weight: bold">
+        Subtotal: ₹<span id="cartSubtotal">0</span>
+      </div>
+    </div>
+    <div class="backdrop" id="backdrop"></div>
+
+    <!-- Auth Modal -->
+    <div class="modal" id="authModal">
+      <div class="modal-content">
+        <button class="close-modal" id="closeAuthModal">&times;</button>
+        <h2 id="authTitle">Login</h2>
+        <input
+          type="text"
+          id="authUsername"
+          placeholder="Username"
+          autocomplete="username"
+        />
+        <input
+          type="password"
+          id="authPassword"
+          placeholder="Password"
+          autocomplete="current-password"
+        />
+        <button id="authSubmit">Login</button>
+        <p>
+          <span id="authSwitchText">Don't have an account?</span>
+          <span id="switchAuth">Register</span>
+        </p>
+      </div>
+    </div>
+
+    <script>
+      /* ===== Navigation ===== */
+      function showPage(page) {
+        document
+          .querySelectorAll("section")
+          .forEach((sec) => sec.classList.remove("active"));
+        document.getElementById(page)?.classList.add("active");
+      }
+      document.querySelectorAll("nav a").forEach((a) => {
+        a.onclick = (e) => {
+          e.preventDefault();
+          showPage(a.dataset.page);
+        };
+      });
+      document.getElementById("shopNowBtn").onclick = () =>
+        showPage("products");
+
+      /* ===== Products ===== */
+      const products = [
+        { img: "picture/shirt.png", name: "DEAD RICH Tee" },
+        { img: "jack/dollar.png", name: "DON'T QUIT Tee" },
+        { img: "hack/dead.png", name: "LEGACY OF WEALTH Tee" },
+        { img: "t shirt/legacy.png", name: "Dollar Strength Tee" },
+        { img: "Burning Money.jpg", name: "Burning Money" },
+        { img: "Dectective.jpg", name: "Dectective" },
+        { img: "Cruel.jpg", name: "Cruel" },
+        { img: "Dollars.jpg", name: "Dollars" },
+        { img: "Fea7.jpg", name: "Fea7" },
+        { img: "Fight Battle.jpg", name: "Fight Battle" },
+        { img: "Gateway.jpg", name: "Gateway" },
+        { img: "Future.jpg", name: "Future" },
+        { img: "Glitch.jpg", name: "Glitch" },
+        { img: "Highest.jpg", name: "Highest" },
+        { img: "Holomatrix.jpg", name: "Holomatrix" },
+        { img: "Life.jpg", name: "Life" },
+        { img: "Nismo.jpg", name: "Nismo" },
+        { img: "Nostalgic.jpg", name: "Nostalgic" },
+        { img: "Perils.jpg", name: "Perils" },
+        { img: "Red sun.jpg", name: "Red sun" },
+        { img: "Revelation.jpg", name: "Revelation" },
+        { img: "RX-7.jpg", name: "RX-7" },
+        { img: "skyline.jpg", name: "skyline" },
+        { img: "Soultaker.jpg", name: "Soultaker" },
+      ];
+      let cart = [];
+
+      function renderProducts(filter = "") {
+        const grid = document.getElementById("productGrid");
+        grid.innerHTML = "";
+        products
+          .filter((p) => p.name.toLowerCase().includes(filter.toLowerCase()))
+          .forEach((p) => {
+            const card = document.createElement("div");
+            card.className = "card";
+            card.innerHTML = `
+              <img src="${p.img}" alt="${p.name}">
+              <h3>${p.name}</h3>
+              <select class="size-select">
+                <option value="M" data-price="199">M - ₹199</option>
+                <option value="L" data-price="299">L - ₹299</option>
+                <option value="XL" data-price="399">XL - ₹399</option>
+              </select>
+              <input type="text" class="delivery-address" placeholder="Enter delivery address">
+              <div class="stock">In Stock ✅</div>
+              <button class="btn add-to-cart">Add to Cart</button>`;
+            grid.appendChild(card);
+          });
+      }
+      renderProducts();
+      document.getElementById("searchInput").oninput = (e) =>
+        renderProducts(e.target.value);
+
+      /* ===== Cart ===== */
+      function updateCart() {
+        const container = document.getElementById("cartItems");
+        container.innerHTML = "";
+        cart.forEach((item, index) => {
+          const li = document.createElement("li");
+          li.innerHTML = `<div><strong>${item.name}</strong> (Size: ${item.size}) - ₹${item.price}<div>📦 ${item.address}</div></div>
+          <button data-index="${index}">Remove</button>`;
+          container.appendChild(li);
+        });
+        document.getElementById("cartCount").textContent = cart.length;
+        document.getElementById("cartSubtotal").textContent = cart.reduce(
+          (a, c) => a + c.price,
+          0
+        );
+        document.querySelectorAll("#cartItems button").forEach((btn) => {
+          btn.onclick = () => {
+            cart.splice(btn.dataset.index, 1);
+            updateCart();
+          };
+        });
+      }
+      document.getElementById("productGrid").onclick = (e) => {
+        if (e.target.classList.contains("add-to-cart")) {
+          const card = e.target.closest(".card");
+          const select = card.querySelector(".size-select");
+          const price = +select.options[select.selectedIndex].dataset.price;
+          const size = select.value;
+          const name = card.querySelector("h3").textContent;
+          const address = card.querySelector(".delivery-address").value.trim();
+          if (!address) {
+            alert("Please enter a delivery address.");
+            return;
+          }
+          cart.push({ name, price, size, address });
+          updateCart();
+          document.getElementById("cartDrawer").classList.add("open");
+          document.getElementById("backdrop").style.display = "block";
+        }
+      };
+      document.getElementById("openCart").onclick = () => {
+        document.getElementById("cartDrawer").classList.add("open");
+        document.getElementById("backdrop").style.display = "block";
+      };
+      document.getElementById("closeCart").onclick = () => {
+        document.getElementById("cartDrawer").classList.remove("open");
+        document.getElementById("backdrop").style.display = "none";
+      };
+      document.getElementById("backdrop").onclick = () => {
+        document.getElementById("cartDrawer").classList.remove("open");
+        document.getElementById("backdrop").style.display = "none";
+      };
+
+      /* ===== Auth (Login/Register/Profile/Logout) ===== */
+      let isLogin = true;
+      let currentUser = null;
+      const authModal = document.getElementById("authModal");
+      const authTitle = document.getElementById("authTitle");
+      const authUsername = document.getElementById("authUsername");
+      const authPassword = document.getElementById("authPassword");
+      const authSubmit = document.getElementById("authSubmit");
+      const authSwitch = document.getElementById("switchAuth");
+      const authSwitchText = document.getElementById("authSwitchText");
+      const loginBtn = document.getElementById("loginBtn");
+      const registerBtn = document.getElementById("registerBtn");
+      const logoutBtn = document.getElementById("logoutBtn");
+      const profileBtn = document.getElementById("ProfileBtn");
+
+      function openAuth(login = true) {
+        isLogin = login;
+        authModal.style.display = "flex";
+        authTitle.textContent = login ? "Login" : "Register";
+        authSubmit.textContent = login ? "Login" : "Register";
+        authSwitch.textContent = login ? "Register" : "Login";
+        authSwitchText.textContent = login
+          ? "Don't have an account?"
+          : "Already have an account?";
+        authUsername.value = "";
+        authPassword.value = "";
+      }
+      loginBtn.onclick = () => openAuth(true);
+      registerBtn.onclick = () => openAuth(false);
+      authSwitch.onclick = () => openAuth(!isLogin);
+
+      authSubmit.onclick = () => {
+        const username = authUsername.value.trim();
+        const password = authPassword.value.trim();
+        if (!username || !password) {
+          alert("Please fill all fields.");
+          return;
+        }
+        let users = JSON.parse(localStorage.getItem("users") || "[]");
+        if (isLogin) {
+          const user = users.find(
+            (u) => u.username === username && u.password === password
+          );
+          if (user) {
+            alert(Login Successful! Welcome, ${username});
+            currentUser = username;
+            authModal.style.display = "none";
+            loginBtn.style.display = "none";
+            registerBtn.style.display = "none";
+            logoutBtn.style.display = "inline-block";
+            profileBtn.style.display = "inline-block";
+            profileBtn.textContent = username;
+          } else alert("Invalid credentials!");
+        } else {
+          if (users.find((u) => u.username === username)) {
+            alert("Username already exists!");
+            return;
+          }
+          users.push({ username, password });
+          localStorage.setItem("users", JSON.stringify(users));
+          alert("Registration successful. You can login now.");
+          openAuth(true);
+        }
+      };
+      logoutBtn.onclick = () => {
+        currentUser = null;
+        loginBtn.style.display = "inline-block";
+        registerBtn.style.display = "inline-block";
+        logoutBtn.style.display = "none";
+        profileBtn.style.display = "none";
+        alert("You have logged out.");
+      };
+      profileBtn.onclick = () => {
+        if (currentUser) alert(Welcome to your profile, ${currentUser});
+      };
+      authModal.onclick = (e) => {
+        if (e.target == authModal) authModal.style.display = "none";
+      };
+      document.getElementById("closeAuthModal").onclick = () =>
+        (authModal.style.display = "none");
+
+      /* ===== Contact Form ===== */
+      document
+        .getElementById("contactForm")
+        .addEventListener("submit", function (e) {
+          e.preventDefault();
+          alert("Message sent successfully!");
+          this.reset();
+        });
+    </script>
+  </body>
+</html>
